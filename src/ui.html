@@ -148,6 +148,7 @@
         <input id="url" type="text" spellcheck="false" placeholder="Pesquise ou digite um endere&ccedil;o" />
       </div>
       <div id="status" class="ready">Pronto</div>
+      <button class="navbtn" id="menu" title="Menu">&#x2630;</button>
     </div>
 
     <script>
@@ -171,7 +172,7 @@
       }
 
       // ---- tab model (Rust owns one webview per id) ----
-      var tabs = [], activeId = null, seq = 0;
+      var tabs = [], activeId = null, seq = 0, started = false;
 
       function tabById(id) { for (var i = 0; i < tabs.length; i++) if (tabs[i].id === id) return tabs[i]; return null; }
       function active() { return tabById(activeId); }
@@ -234,6 +235,7 @@
         tabs.push(newTabObj(id, HOME));
         activeId = id;
         send("newtab:" + id + ":" + HOME);
+        send("activate:" + id);
         render();
       }
       function switchTab(id) {
@@ -281,6 +283,7 @@
       $("#min").addEventListener("click", function () { send("win:min"); });
       $("#max").addEventListener("click", function () { send("win:max"); });
       $("#close").addEventListener("click", function () { send("win:close"); });
+      $("#menu").addEventListener("click", function () { send("menu:settings"); });
 
       tabsEl.addEventListener("click", function (e) {
         var c = e.target.dataset.close;
@@ -311,6 +314,17 @@
 
       // ---- bridge: messages pushed from the Rust core (per tab id) ----
       window.__voltris = {
+        // Called once at startup with the saved session (newline-separated urls).
+        startup: function (urlsStr) {
+          if (started) return;
+          started = true;
+          var urls = (urlsStr || "").split("\n").map(function (s) { return s.trim(); }).filter(Boolean);
+          if (urls.length === 0) urls = [HOME];
+          urls.forEach(function (u) { var id = seq++; tabs.push(newTabObj(id, u)); send("newtab:" + id + ":" + u); });
+          activeId = tabs[0].id;
+          send("activate:" + activeId);
+          render();
+        },
         onLoad: function (id, loading, url) {
           var t = tabById(id); if (!t) return;
           t.loading = !!loading;
@@ -343,13 +357,11 @@
         }
       };
 
-      // ---- boot: open the first tab ----
+      // ---- boot: ask the core to restore the previous session ----
       (function boot() {
-        var id = seq++;
-        tabs.push(newTabObj(id, HOME));
-        activeId = id;
-        send("newtab:" + id + ":" + HOME);
-        render();
+        send("ready");
+        // Fallback so we always have a tab even if the handshake is missed.
+        setTimeout(function () { if (!started) window.__voltris.startup(""); }, 800);
       })();
     </script>
   </body>
