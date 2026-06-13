@@ -1,1 +1,14 @@
 /target
+
+# Node / UI build artifacts
+node_modules
+dist
+
+# Editor / OS
+.vscode
+.idea
+.DS_Store
+
+# Claude Code
+.claude
+CLAUDE.md

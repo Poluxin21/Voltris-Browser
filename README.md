@@ -1,104 +1,109 @@
 # 🌐 Voltris Browser
 
-Voltris Browser is an experimental web browser built with **Rust**, using **Tao** for window and event loop management and **Wry** for WebView rendering and frontend communication. The UI is powered by **Vite** + **Node.js**, providing a modern, fast, and modular development experience.
+Voltris is an experimental, **lightweight** web browser built with **Rust**,
+using **Tao** for the window/event loop and **Wry** for WebView rendering.
+
+The whole browser is a single native binary. The browser chrome (tabs,
+toolbar, address bar) is a plain HTML/CSS/JS file (`src/ui.html`) that is
+**embedded directly into the executable** — there is no Node.js process and no
+dev server running at runtime. The page you visit lives in a second webview
+below the chrome.
+
+> Goal: stay close to the memory footprint of the system WebView while keeping
+> the UI fully customizable in plain JavaScript.
 
 ---
 
-## 🚀 Main Technologies
+## 🚀 Architecture
 
-| Technology         | Role                               |
-| ------------------ | ---------------------------------- |
-| **Rust**           | Core of the browser                |
-| **Tao**            | Window & event loop system         |
-| **Wry**            | WebView and bridge to the frontend |
-| **Vite**           | Fast web-based UI                  |
-| **Node.js + Yarn** | UI dev server                      |
+| Piece          | Role                                                      |
+| -------------- | -------------------------------------------------------- |
+| **Rust core**  | Window, event loop, two webviews, navigation glue        |
+| **Tao**        | Window & event loop                                      |
+| **Wry**        | WebView (system WebView2 / WebKitGTK / WKWebView)        |
+| **`src/ui.html`** | The browser chrome — embedded in the binary, no build |
 
----
+Two child webviews share one window:
 
-## 🧩 Project Goals
+- **chrome webview** (top, `UI_HEIGHT` px) — loads `src/ui.html`
+- **content webview** (below) — loads the actual web page
 
-* Build a lightweight and performance-focused browser
-* Provide an ideal environment for **developers**
-* Explore Rust capabilities with Wry + Tao
-* Evolve into an extensible ecosystem in the future
+They talk over Wry's IPC bridge:
 
----
-
-## 📦 Installation & Running
-
-### ✅ Requirements
-
-Make sure you have installed:
-
-* **Rust**
-* **Node.js** + **Yarn**
-* Git
+- UI → core: `window.ipc.postMessage("navigate:<url>")` and `"reload"`
+- core → UI: `window.__voltris.onLoad(loading, url)` / `onTitle(title)`
 
 ---
 
-### ▶️ Run the Project
+## 📦 Requirements
 
-1. **Clone the repository**
+* **Rust** (edition 2024 — Rust 1.85+)
+* Platform WebView libraries:
+  * **Windows**: WebView2 Runtime (preinstalled on Windows 10/11)
+  * **Linux**: `webkit2gtk-4.1` (e.g. `libwebkit2gtk-4.1-dev` on Debian/Ubuntu)
+  * **macOS**: nothing extra (system WebKit)
+
+> Node.js is **not** required to run Voltris. It is only needed if you want to
+> work on the optional React UI in `ui/` (see below).
+
+---
+
+## ▶️ Run
 
 ```bash
 git clone https://github.com/Poluxin21/Voltris-Browser
 cd Voltris-Browser
+cargo run --release
 ```
 
-2. **Start the UI**
+That's it — no separate terminal, no `yarn dev`.
 
-```bash
-cd ui
-yarn install
-yarn run dev
-```
+---
 
-3. **Run the Rust Browser Core**
+## 🎨 Customizing the UI
 
-Open another terminal at the project root and run:
+The entire browser chrome is `src/ui.html`. Edit it with plain HTML/CSS/JS and
+rebuild (`cargo run`). It is embedded at compile time via `include_str!`, so
+any change ships inside the binary.
 
-```bash
-cargo run
+Available bridge API from your JS:
+
+```js
+// send commands to the Rust core
+window.ipc.postMessage("navigate:https://example.com");
+window.ipc.postMessage("reload");
+
+// receive updates from the core (implement these)
+window.__voltris = {
+  onLoad(loading, url) { /* loading started/finished */ },
+  onTitle(title)       { /* page title changed */ },
+};
 ```
 
 ---
 
-## 🛠️ Project Structure
+## 🗂️ Project structure
 
 ```
 Voltris-Browser/
-│
-├─ ui/               # UI built with Vite
-│  ├─ src/
-│  └─ ...
-│
-├─ src/              # Rust code using Tao + Wry
-│  ├─ main.rs
-│  └─ ...
-│
+├─ src/
+│  ├─ main.rs      # Rust core (Tao + Wry)
+│  └─ ui.html      # embedded browser chrome (edit me!)
+├─ ui/             # OPTIONAL legacy React/Vite UI (not used at runtime)
 ├─ Cargo.toml
 └─ README.md
 ```
 
----
+### About `ui/`
 
-## 🤝 Contributing
-
-Contributions are welcome!
-
-You may help with:
-
-* Suggestions and feature ideas (issues)
-* Bug fixes & improvements
-* Development of the Rust core
-* UI interactions and enhancements
-* Performance benchmarks & optimizations
+The original chrome was a React + Vite app loaded from `http://localhost:5173`.
+That required a Node dev server to be running, which made startup slow and
+fragile. The default chrome is now the embedded `src/ui.html`. The React app is
+kept in `ui/` for reference / future use, but it is **not** part of the
+shipped browser.
 
 ---
 
 ## 📜 License
 
-MIT 
-
----
+MIT
