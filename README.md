@@ -1,50 +1,72 @@
 # 🌐 Voltris Browser
 
 Voltris is an experimental, **lightweight** web browser built with **Rust**,
-using **Tao** for the window/event loop and **Wry** for WebView rendering.
+using **Tao** for the window/event loop and **Wry** for the system WebView
+(WebView2 on Windows, WebKitGTK on Linux, WKWebView on macOS).
 
-The whole browser is a single native binary. The browser chrome (tabs,
-toolbar, address bar) is a plain HTML/CSS/JS file (`src/ui.html`) that is
-**embedded directly into the executable** — there is no Node.js process and no
-dev server running at runtime. The page you visit lives in a second webview
-below the chrome.
+It deliberately reuses the operating system's WebView instead of bundling a
+full Chromium, so it stays close to the memory footprint of the system engine
+while remaining fully up to date and able to open any site.
 
-> Goal: stay close to the memory footprint of the system WebView while keeping
-> the UI fully customizable in plain JavaScript.
+The browser chrome (tabs, toolbar, window controls) is a single
+HTML/CSS/JS file (`src/ui.html`) **embedded into the executable** — no Node.js
+and no dev server at runtime. Customize it in plain JavaScript.
 
 ---
 
-## 🚀 Architecture
+## ✨ What works
 
-| Piece          | Role                                                      |
-| -------------- | -------------------------------------------------------- |
-| **Rust core**  | Window, event loop, two webviews, navigation glue        |
-| **Tao**        | Window & event loop                                      |
-| **Wry**        | WebView (system WebView2 / WebKitGTK / WKWebView)        |
-| **`src/ui.html`** | The browser chrome — embedded in the binary, no build |
+- **Frameless, Chrome-style window** — tabs sit at the very top with custom
+  minimize/maximize/close buttons; the window is draggable and resizable from
+  its edges. No wasted titlebar band.
+- **Real multi-tab** — each tab is its own WebView. Switching tabs is instant
+  and preserves page state (scroll, forms, video) instead of reloading.
+- **Persistent profile** — cookies, logins, cache and localStorage are stored
+  on disk and shared across tabs, so you stay logged in between runs.
+- **Compatible** — a modern Chrome user agent so sites like YouTube and X load
+  normally; `target=_blank` / `window.open` links open in the same tab.
+- **Address bar** with search fallback, real back/forward/reload history.
 
-Two child webviews share one window:
+---
 
-- **chrome webview** (top, `UI_HEIGHT` px) — loads `src/ui.html`
-- **content webview** (below) — loads the actual web page
+## 🏗️ Architecture
 
-They talk over Wry's IPC bridge:
+One frameless window hosts two kinds of child webview:
 
-- UI → core: `window.ipc.postMessage("navigate:<url>")` and `"reload"`
-- core → UI: `window.__voltris.onLoad(loading, url)` / `onTitle(title)`
+- **chrome** (top `UI_HEIGHT` px) — loads `src/ui.html`
+- **content** — one per tab; only the active one is visible
+
+State lives entirely in the Tao event loop. The UI owns tab ids/order; Rust
+owns the actual webviews, keyed by id. They talk over Wry IPC:
+
+```
+UI  -> core   window.ipc.postMessage(...)
+  win:min | win:max | win:drag | win:close      window controls
+  hmove:x,y | hdown:x,y                          edge resize (chrome)
+  newtab:<id>:<url> | activate:<id> | closetab:<id>
+  navigate:<url> | back | forward | reload
+
+core -> UI    window.__voltris.*
+  onLoad(tabId, loading, url)                    load start/finish + final url
+  onTitle(tabId, title)                          document title changed
+```
+
+Content tabs also inject a tiny edge-detection script so the window can be
+resized from the page area too (only fires IPC near an edge — no per-pixel
+traffic).
 
 ---
 
 ## 📦 Requirements
 
 * **Rust** (edition 2024 — Rust 1.85+)
-* Platform WebView libraries:
-  * **Windows**: WebView2 Runtime (preinstalled on Windows 10/11)
-  * **Linux**: `webkit2gtk-4.1` (e.g. `libwebkit2gtk-4.1-dev` on Debian/Ubuntu)
-  * **macOS**: nothing extra (system WebKit)
+* **Windows**: the MSVC toolchain (`stable-x86_64-pc-windows-msvc`) + WebView2
+  Runtime (preinstalled on Win 10/11). The GNU toolchain is **not** supported
+  (it fails with `dlltool.exe not found`).
+* **Linux**: `libwebkit2gtk-4.1-dev` (X11; child webviews need X11, not Wayland)
+* **macOS**: nothing extra
 
-> Node.js is **not** required to run Voltris. It is only needed if you want to
-> work on the optional React UI in `ui/` (see below).
+> Node.js is **not** required to run Voltris.
 
 ---
 
@@ -56,29 +78,35 @@ cd Voltris-Browser
 cargo run --release
 ```
 
-That's it — no separate terminal, no `yarn dev`.
+The profile is stored at:
+
+| OS      | Path                                         |
+| ------- | -------------------------------------------- |
+| Windows | `%LOCALAPPDATA%\Voltris`                     |
+| macOS   | `~/Library/Application Support/Voltris`      |
+| Linux   | `$XDG_DATA_HOME/Voltris` or `~/.local/share` |
 
 ---
 
 ## 🎨 Customizing the UI
 
-The entire browser chrome is `src/ui.html`. Edit it with plain HTML/CSS/JS and
-rebuild (`cargo run`). It is embedded at compile time via `include_str!`, so
-any change ships inside the binary.
+Everything you see is `src/ui.html`. Edit it with plain HTML/CSS/JS and run
+`cargo run` again — it is embedded at compile time via `include_str!`.
 
-Available bridge API from your JS:
+---
 
-```js
-// send commands to the Rust core
-window.ipc.postMessage("navigate:https://example.com");
-window.ipc.postMessage("reload");
+## 🗺️ Roadmap
 
-// receive updates from the core (implement these)
-window.__voltris = {
-  onLoad(loading, url) { /* loading started/finished */ },
-  onTitle(title)       { /* page title changed */ },
-};
-```
+A browser is more than an address bar. Planned, in rough priority order:
+
+1. **History** page/UI backed by a small on-disk store.
+2. **Settings** page (home page, search engine, clear-data button — Wry already
+   exposes `clear_all_browsing_data`).
+3. **Password manager / autofill** (WebView2 form & password autosave; a
+   cross-platform fallback later).
+4. **Downloads** UI (`with_download_started_handler`).
+5. **Memory**: discard/suspend background tabs after inactivity to claw back
+   the per-tab WebView cost.
 
 ---
 
@@ -87,20 +115,12 @@ window.__voltris = {
 ```
 Voltris-Browser/
 ├─ src/
-│  ├─ main.rs      # Rust core (Tao + Wry)
+│  ├─ main.rs      # Rust core: window, event loop, tabs, IPC
 │  └─ ui.html      # embedded browser chrome (edit me!)
 ├─ ui/             # OPTIONAL legacy React/Vite UI (not used at runtime)
 ├─ Cargo.toml
 └─ README.md
 ```
-
-### About `ui/`
-
-The original chrome was a React + Vite app loaded from `http://localhost:5173`.
-That required a Node dev server to be running, which made startup slow and
-fragile. The default chrome is now the embedded `src/ui.html`. The React app is
-kept in `ui/` for reference / future use, but it is **not** part of the
-shipped browser.
 
 ---
 

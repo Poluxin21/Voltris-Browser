@@ -7,11 +7,10 @@
     <style>
       :root {
         --bg: #1a1a1a;
-        --surface: #2d2d2d;
-        --surface2: #3d3d3d;
-        --hover: #4a4a4a;
+        --surface: #232323;
+        --surface2: #2f2f2f;
+        --hover: #3a3a3a;
         --primary: #ff4336;
-        --primary-hover: #ff5a4d;
         --text: #f5f5f5;
         --muted: #9aa0a6;
       }
@@ -32,33 +31,26 @@
         font-size: 13px;
         -webkit-font-smoothing: antialiased;
         user-select: none;
+        cursor: default;
         display: flex;
         flex-direction: column;
       }
 
-      button {
-        font: inherit;
-        color: inherit;
-        background: none;
-        border: none;
-        cursor: pointer;
-      }
+      button { font: inherit; color: inherit; background: none; border: none; cursor: default; }
 
-      /* ---- Tab bar ---- */
-      #tabbar {
+      /* ===== Titlebar row (tabs + window controls) ===== */
+      #titlebar {
         display: flex;
         align-items: flex-end;
-        gap: 2px;
-        padding: 6px 6px 0 6px;
-        background: var(--surface);
         height: 40px;
-        overflow: hidden;
+        padding: 6px 0 0 6px;
+        background: var(--surface);
       }
 
       #tabs {
         display: flex;
         gap: 2px;
-        flex: 1;
+        max-width: calc(100% - 220px);
         overflow: hidden;
       }
 
@@ -66,130 +58,94 @@
         display: flex;
         align-items: center;
         gap: 8px;
-        padding: 7px 10px;
-        min-width: 0;
-        flex: 1 1 200px;
-        max-width: 220px;
-        border-radius: 8px 8px 0 0;
+        height: 34px;
+        padding: 0 8px 0 11px;
+        min-width: 60px;
+        flex: 0 1 200px;
+        border-radius: 9px 9px 0 0;
         background: var(--surface2);
         color: var(--muted);
-        transition: background 0.12s ease;
+        transition: background 0.1s ease;
       }
       .tab:hover { background: var(--hover); }
       .tab.active { background: var(--bg); color: var(--text); }
 
-      .tab .ico { flex: 0 0 auto; font-size: 13px; }
-      .tab .ttl {
-        flex: 1 1 auto;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-      }
+      .tab .ico { flex: 0 0 auto; font-size: 13px; line-height: 1; }
+      .tab .ttl { flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
       .tab .x {
-        flex: 0 0 auto;
-        width: 18px;
-        height: 18px;
-        border-radius: 5px;
-        line-height: 16px;
-        text-align: center;
-        font-size: 16px;
-        opacity: 0;
+        flex: 0 0 auto; width: 18px; height: 18px; border-radius: 50%;
+        line-height: 16px; text-align: center; font-size: 15px; opacity: 0;
       }
-      .tab:hover .x { opacity: 0.6; }
-      .tab .x:hover { opacity: 1; background: rgba(255, 255, 255, 0.12); }
+      .tab:hover .x { opacity: 0.7; }
+      .tab .x:hover { opacity: 1; background: rgba(255,255,255,0.16); }
 
       #newtab {
-        flex: 0 0 auto;
-        width: 30px;
-        height: 30px;
-        border-radius: 8px;
-        font-size: 20px;
-        line-height: 1;
-        color: var(--muted);
+        flex: 0 0 auto; width: 28px; height: 28px; margin: 0 4px 3px 4px;
+        border-radius: 7px; font-size: 19px; line-height: 1; color: var(--muted);
       }
       #newtab:hover { background: var(--hover); color: var(--text); }
 
-      /* ---- Toolbar ---- */
-      #toolbar {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        padding: 8px 10px;
-        background: var(--bg);
-        height: 52px;
-      }
+      /* draggable empty area between tabs and window controls */
+      #drag { flex: 1 1 auto; align-self: stretch; -webkit-app-region: drag; app-region: drag; min-width: 30px; }
 
-      .navbtn {
-        width: 32px;
-        height: 32px;
-        border-radius: 8px;
-        font-size: 17px;
-        color: var(--text);
-        flex: 0 0 auto;
+      #winctrls { display: flex; align-self: flex-start; height: 40px; }
+      .winbtn {
+        width: 44px; height: 32px; display: inline-flex; align-items: center;
+        justify-content: center; font-size: 14px; color: var(--muted);
       }
-      .navbtn:hover:not(:disabled) { background: rgba(255, 255, 255, 0.1); }
-      .navbtn:active:not(:disabled) { transform: scale(0.94); }
-      .navbtn:disabled { opacity: 0.3; cursor: default; }
+      .winbtn:hover { background: var(--hover); color: var(--text); }
+      #close:hover { background: #e81123; color: #fff; }
+
+      /* ===== Toolbar row ===== */
+      #toolbar {
+        display: flex; align-items: center; gap: 8px;
+        height: 44px; padding: 0 10px; background: var(--bg);
+      }
+      .navbtn {
+        width: 32px; height: 32px; border-radius: 50%;
+        font-size: 17px; color: var(--text); flex: 0 0 auto;
+      }
+      .navbtn:hover:not(:disabled) { background: rgba(255,255,255,0.1); }
+      .navbtn:active:not(:disabled) { transform: scale(0.92); }
+      .navbtn:disabled { opacity: 0.28; }
 
       #omnibox {
-        flex: 1 1 auto;
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        height: 36px;
-        padding: 0 14px;
-        border-radius: 18px;
-        background: var(--surface);
-        transition: background 0.12s ease, box-shadow 0.12s ease;
+        flex: 1 1 auto; display: flex; align-items: center; gap: 8px;
+        height: 34px; padding: 0 14px; border-radius: 17px; background: var(--surface);
+        transition: background 0.1s ease, box-shadow 0.1s ease;
       }
-      #omnibox:focus-within {
-        background: var(--surface2);
-        box-shadow: 0 0 0 2px rgba(255, 67, 54, 0.35);
-      }
+      #omnibox:focus-within { background: var(--surface2); box-shadow: 0 0 0 2px rgba(255,67,54,0.35); }
       #omnibox .lock { color: var(--muted); font-size: 12px; }
-      #url {
-        flex: 1;
-        background: transparent;
-        border: none;
-        outline: none;
-        color: var(--text);
-        font-size: 13px;
-      }
+      #url { flex: 1; background: transparent; border: none; outline: none; color: var(--text); font-size: 13px; cursor: text; }
       #url::placeholder { color: #6b7075; }
 
-      #status {
-        flex: 0 0 auto;
-        min-width: 78px;
-        text-align: center;
-        font-size: 11px;
-        font-weight: 600;
-      }
+      #status { flex: 0 0 auto; min-width: 70px; text-align: center; font-size: 11px; font-weight: 600; }
       #status.loading { color: #6ca0ff; }
       #status.ready { color: #4caf50; }
 
-      .spin {
-        display: inline-block;
-        animation: spin 0.9s linear infinite;
-      }
-      @keyframes spin {
-        to { transform: rotate(360deg); }
-      }
+      .spin { display: inline-block; animation: spin 0.9s linear infinite; }
+      @keyframes spin { to { transform: rotate(360deg); } }
     </style>
   </head>
   <body>
-    <div id="tabbar">
+    <div id="titlebar">
       <div id="tabs"></div>
       <button id="newtab" title="Nova aba">+</button>
+      <div id="drag" data-drag></div>
+      <div id="winctrls">
+        <div class="winbtn" id="min" title="Minimizar">&#x2012;</div>
+        <div class="winbtn" id="max" title="Maximizar">&#x2610;</div>
+        <div class="winbtn" id="close" title="Fechar">&#x2715;</div>
+      </div>
     </div>
 
     <div id="toolbar">
-      <button class="navbtn" id="back" title="Voltar">‹</button>
-      <button class="navbtn" id="forward" title="Avançar">›</button>
-      <button class="navbtn" id="reload" title="Recarregar">⟳</button>
+      <button class="navbtn" id="back" title="Voltar">&#x2039;</button>
+      <button class="navbtn" id="forward" title="Avan&ccedil;ar">&#x203A;</button>
+      <button class="navbtn" id="reload" title="Recarregar">&#x27F3;</button>
       <div id="omnibox">
-        <span class="lock">🔒</span>
-        <input id="url" type="text" spellcheck="false"
-          placeholder="Pesquise ou digite um endereço" />
+        <span class="lock">&#x1F512;</span>
+        <input id="url" type="text" spellcheck="false" placeholder="Pesquise ou digite um endere&ccedil;o" />
       </div>
       <div id="status" class="ready">Pronto</div>
     </div>
@@ -197,272 +153,204 @@
     <script>
       "use strict";
 
-      const HOME = "https://www.google.com";
+      var HOME = "https://www.google.com";
 
-      const tabsEl = document.getElementById("tabs");
-      const urlEl = document.getElementById("url");
-      const backEl = document.getElementById("back");
-      const fwdEl = document.getElementById("forward");
-      const reloadEl = document.getElementById("reload");
-      const statusEl = document.getElementById("status");
+      var $ = function (s) { return document.querySelector(s); };
+      var tabsEl = $("#tabs"), urlEl = $("#url"), backEl = $("#back"),
+          fwdEl = $("#forward"), statusEl = $("#status");
 
-      let tabs = [];
-      let activeId = null;
-      let seq = 1;
-      // The URL we explicitly asked the engine to load. Used so the page-load
-      // events coming back from Rust don't duplicate history entries.
-      let pendingUrl = null;
-
-      function send(msg) {
-        if (window.ipc && typeof window.ipc.postMessage === "function") {
-          window.ipc.postMessage(msg);
-        }
+      // ---- IPC (queued until the bridge is ready) ----
+      var _q = [];
+      function send(m) {
+        if (window.ipc && window.ipc.postMessage) window.ipc.postMessage(m);
+        else { _q.push(m); setTimeout(flush, 30); }
+      }
+      function flush() {
+        if (window.ipc && window.ipc.postMessage) { while (_q.length) window.ipc.postMessage(_q.shift()); }
+        else setTimeout(flush, 30);
       }
 
-      function activeTab() {
-        return tabs.find((t) => t.id === activeId) || null;
-      }
+      // ---- tab model (Rust owns one webview per id) ----
+      var tabs = [], activeId = null, seq = 0;
+
+      function tabById(id) { for (var i = 0; i < tabs.length; i++) if (tabs[i].id === id) return tabs[i]; return null; }
+      function active() { return tabById(activeId); }
+      function clamp(v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v); }
 
       function hostTitle(url) {
         try {
-          const h = new URL(url).hostname.replace(/^www\./, "");
+          var h = new URL(url).hostname.replace(/^www\./, "");
           return h ? h.charAt(0).toUpperCase() + h.slice(1) : "Nova aba";
-        } catch (e) {
-          return "Nova aba";
-        }
+        } catch (e) { return "Nova aba"; }
       }
 
       function normalizeUrl(input) {
         input = (input || "").trim();
         if (!input) return null;
-        // already has a scheme (http, https, file, about, ...)
-        if (/^[a-z][a-z0-9+.-]*:\/\//i.test(input)) return input;
-        if (/^(about:|data:)/i.test(input)) return input;
-        // looks like a domain/host -> treat as URL
-        const looksLikeHost =
-          !/\s/.test(input) && /^[^\s]+\.[^\s]{2,}/.test(input);
-        if (looksLikeHost) return "https://" + input;
-        // otherwise search
+        if (/^[a-z][a-z0-9+.-]*:\/\//i.test(input) || /^(about:|data:)/i.test(input)) return input;
+        if (!/\s/.test(input) && /^[^\s]+\.[^\s]{2,}/.test(input)) return "https://" + input;
         return "https://www.google.com/search?q=" + encodeURIComponent(input);
       }
 
-      function makeTab(url) {
-        return {
-          id: seq++,
-          url: url,
-          title: hostTitle(url),
-          history: [url],
-          idx: 0,
-          loading: true,
-        };
+      function newTabObj(id, url) {
+        return { id: id, url: url, title: hostTitle(url), history: [url], idx: 0, loading: true, pending: 0 };
       }
 
       function render() {
-        // tabs
         tabsEl.innerHTML = "";
-        for (const t of tabs) {
-          const el = document.createElement("div");
+        tabs.forEach(function (t) {
+          var el = document.createElement("div");
           el.className = "tab" + (t.id === activeId ? " active" : "");
           el.dataset.id = t.id;
 
-          const ico = document.createElement("span");
+          var ico = document.createElement("span");
           ico.className = "ico";
-          if (t.loading) {
-            ico.innerHTML = '<span class="spin">⟳</span>';
-          } else {
-            ico.textContent = "🌐";
-          }
+          ico.innerHTML = t.loading ? '<span class="spin">&#x27F3;</span>' : "&#x1F310;";
 
-          const ttl = document.createElement("span");
+          var ttl = document.createElement("span");
           ttl.className = "ttl";
           ttl.textContent = t.title;
 
-          const x = document.createElement("button");
-          x.className = "x";
-          x.textContent = "×";
-          x.title = "Fechar aba";
-          x.dataset.close = t.id;
+          var x = document.createElement("button");
+          x.className = "x"; x.textContent = "×"; x.title = "Fechar aba"; x.dataset.close = t.id;
 
-          el.appendChild(ico);
-          el.appendChild(ttl);
-          el.appendChild(x);
+          el.appendChild(ico); el.appendChild(ttl); el.appendChild(x);
           tabsEl.appendChild(el);
-        }
+        });
 
-        const t = activeTab();
+        var t = active();
         backEl.disabled = !t || t.idx <= 0;
         fwdEl.disabled = !t || t.idx >= t.history.length - 1;
 
-        // only overwrite the address bar when the user isn't typing in it
-        if (t && document.activeElement !== urlEl) {
-          urlEl.value = t.url;
-        }
+        if (t && document.activeElement !== urlEl) urlEl.value = t.url;
 
-        if (t && t.loading) {
-          statusEl.className = "loading";
-          statusEl.innerHTML = '<span class="spin">⟳</span> Carregando';
-        } else {
-          statusEl.className = "ready";
-          statusEl.textContent = "Pronto";
-        }
+        if (t && t.loading) { statusEl.className = "loading"; statusEl.innerHTML = '<span class="spin">&#x27F3;</span> Carregando'; }
+        else { statusEl.className = "ready"; statusEl.textContent = "Pronto"; }
       }
 
-      // Commit a brand-new navigation (address bar, new tab, link target).
-      function go(url) {
-        const t = activeTab();
-        if (!t) return;
-        t.history = t.history.slice(0, t.idx + 1);
-        t.history.push(url);
-        t.idx = t.history.length - 1;
-        t.url = url;
-        t.title = hostTitle(url);
-        t.loading = true;
-        pendingUrl = url;
-        send("navigate:" + url);
-        render();
-      }
-
-      function loadCurrent() {
-        const t = activeTab();
-        if (!t) return;
-        pendingUrl = t.url;
-        t.loading = true;
-        send("navigate:" + t.url);
-        render();
-      }
-
+      // ---- tab actions ----
       function newTab() {
-        const t = makeTab(HOME);
-        tabs.push(t);
-        activeId = t.id;
-        pendingUrl = t.url;
-        send("navigate:" + t.url);
+        var id = seq++;
+        tabs.push(newTabObj(id, HOME));
+        activeId = id;
+        send("newtab:" + id + ":" + HOME);
         render();
       }
-
-      function closeTab(id) {
-        const i = tabs.findIndex((t) => t.id === id);
-        if (i === -1) return;
-        if (tabs.length === 1) {
-          // keep at least one tab: reset it to home
-          tabs[0] = makeTab(HOME);
-          activeId = tabs[0].id;
-          loadCurrent();
-          return;
-        }
-        const wasActive = id === activeId;
-        tabs.splice(i, 1);
-        if (wasActive) {
-          const next = tabs[Math.max(0, i - 1)];
-          activeId = next.id;
-          loadCurrent();
-        } else {
-          render();
-        }
-      }
-
       function switchTab(id) {
         if (id === activeId) return;
-        const t = tabs.find((x) => x.id === id);
-        if (!t) return;
         activeId = id;
-        loadCurrent();
+        send("activate:" + id);
+        render();
       }
-
-      function back() {
-        const t = activeTab();
-        if (!t || t.idx <= 0) return;
-        t.idx--;
-        t.url = t.history[t.idx];
-        t.loading = true;
-        pendingUrl = t.url;
-        send("navigate:" + t.url);
+      function closeTab(id) {
+        if (tabs.length === 1) {
+          var only = tabs[0];
+          only.history = [HOME]; only.idx = 0; only.url = HOME;
+          only.title = hostTitle(HOME); only.loading = true; only.pending = 0;
+          send("navigate:" + HOME);
+          render(); return;
+        }
+        var i = -1; for (var k = 0; k < tabs.length; k++) if (tabs[k].id === id) { i = k; break; }
+        if (i < 0) return;
+        var wasActive = id === activeId;
+        tabs.splice(i, 1);
+        send("closetab:" + id);
+        if (wasActive) { var n = tabs[Math.max(0, i - 1)]; activeId = n.id; send("activate:" + n.id); }
         render();
       }
 
-      function forward() {
-        const t = activeTab();
-        if (!t || t.idx >= t.history.length - 1) return;
-        t.idx++;
-        t.url = t.history[t.idx];
-        t.loading = true;
-        pendingUrl = t.url;
-        send("navigate:" + t.url);
+      // ---- navigation (history is reconciled in onLoad) ----
+      function goAddress() {
+        var u = normalizeUrl(urlEl.value);
+        if (!u) return;
+        var t = active(); if (!t) return;
+        t.loading = true; t.pending = 0;
+        urlEl.blur();
+        send("navigate:" + u);
         render();
       }
+      function back() { var t = active(); if (!t || t.idx <= 0) return; t.pending = -1; t.loading = true; send("back"); render(); }
+      function forward() { var t = active(); if (!t || t.idx >= t.history.length - 1) return; t.pending = 1; t.loading = true; send("forward"); render(); }
+      function reload() { var t = active(); if (!t) return; t.loading = true; send("reload"); render(); }
 
-      function reload() {
-        const t = activeTab();
-        if (!t) return;
-        t.loading = true;
-        send("reload");
-        render();
-      }
-
-      // ---- events ----
-      document.getElementById("newtab").addEventListener("click", newTab);
+      // ---- DOM events ----
+      $("#newtab").addEventListener("click", newTab);
       backEl.addEventListener("click", back);
       fwdEl.addEventListener("click", forward);
-      reloadEl.addEventListener("click", reload);
+      $("#reload").addEventListener("click", reload);
+      $("#min").addEventListener("click", function () { send("win:min"); });
+      $("#max").addEventListener("click", function () { send("win:max"); });
+      $("#close").addEventListener("click", function () { send("win:close"); });
 
-      tabsEl.addEventListener("click", (e) => {
-        const closeId = e.target.dataset.close;
-        if (closeId) {
-          closeTab(Number(closeId));
-          return;
-        }
-        const tabEl = e.target.closest(".tab");
-        if (tabEl) switchTab(Number(tabEl.dataset.id));
+      tabsEl.addEventListener("click", function (e) {
+        var c = e.target.dataset.close;
+        if (c !== undefined) { closeTab(Number(c)); return; }
+        var el = e.target.closest(".tab");
+        if (el) switchTab(Number(el.dataset.id));
       });
 
-      urlEl.addEventListener("keydown", (e) => {
-        if (e.key === "Enter") {
-          const u = normalizeUrl(urlEl.value);
-          if (u) {
-            urlEl.blur();
-            go(u);
-          }
-        }
+      urlEl.addEventListener("keydown", function (e) { if (e.key === "Enter") goAddress(); });
+
+      // ---- borderless window: drag + edge resize ----
+      var RINSET = 6, onEdge = false;
+      function interactive(t) { return t && t.closest && t.closest("button,input,.tab,.winbtn,#newtab"); }
+      function chromeEdge(e) {
+        var x = e.clientX, y = e.clientY, w = window.innerWidth;
+        return x < RINSET || x > w - RINSET || y < RINSET; // left / right / top
+      }
+      document.addEventListener("mousemove", function (e) {
+        if (!interactive(e.target) && chromeEdge(e)) { send("hmove:" + e.clientX + "," + e.clientY); onEdge = true; }
+        else if (onEdge) { send("hmove:-1,-1"); onEdge = false; }
+      });
+      document.addEventListener("mousedown", function (e) {
+        if (e.button !== 0) return;
+        if (!interactive(e.target) && chromeEdge(e)) { send("hdown:" + e.clientX + "," + e.clientY); return; }
+        var d = e.target.closest("[data-drag]");
+        if (d) { if (e.detail === 2) send("win:max"); else send("win:drag"); }
       });
 
-      // ---- bridge: messages pushed from the Rust core ----
+      // ---- bridge: messages pushed from the Rust core (per tab id) ----
       window.__voltris = {
-        onLoad(loading, url) {
-          const t = activeTab();
-          if (!t) return;
+        onLoad: function (id, loading, url) {
+          var t = tabById(id); if (!t) return;
           t.loading = !!loading;
           if (loading) {
-            // A navigation we didn't initiate ourselves (link click, redirect,
-            // or a window.open we redirected into this view) -> record it.
-            if (url && url !== pendingUrl) {
-              t.history = t.history.slice(0, t.idx + 1);
-              t.history.push(url);
-              t.idx = t.history.length - 1;
+            if (t.pending !== 0) {
+              t.idx = clamp(t.idx + t.pending, 0, t.history.length - 1);
+              t.pending = 0;
+              if (url) t.url = url;
+            } else if (url) {
+              if (url === t.history[t.idx]) {
+                t.url = url; // reload, history unchanged
+              } else {
+                t.history = t.history.slice(0, t.idx + 1);
+                t.history.push(url);
+                t.idx = t.history.length - 1;
+                t.url = url;
+                t.title = hostTitle(url);
+              }
             }
-            if (url) {
-              t.url = url;
-              t.title = hostTitle(url);
-            }
-            pendingUrl = null;
           } else if (url) {
-            // finished: sync the final URL (handles redirects)
             t.url = url;
             t.history[t.idx] = url;
           }
           render();
         },
-        onTitle(title) {
-          const t = activeTab();
-          if (!t) return;
+        onTitle: function (id, title) {
+          var t = tabById(id); if (!t) return;
           if (title && title.trim()) t.title = title.trim();
           render();
-        },
+        }
       };
 
-      // ---- boot ----
-      tabs = [makeTab(HOME)];
-      activeId = tabs[0].id;
-      render();
+      // ---- boot: open the first tab ----
+      (function boot() {
+        var id = seq++;
+        tabs.push(newTabObj(id, HOME));
+        activeId = id;
+        send("newtab:" + id + ":" + HOME);
+        render();
+      })();
     </script>
   </body>
 </html>
