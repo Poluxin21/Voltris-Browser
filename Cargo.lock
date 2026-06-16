@@ -1124,7 +1124,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "navigator-taowry"
+name = "voltris"
 version = "0.1.0"
 dependencies = [
  "tao",
